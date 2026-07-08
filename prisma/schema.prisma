@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String           @id @default(uuid())
+  clerkUserId     String           @unique
+  email           String           @unique
+  name            String?
+  imageUrl        String?
+  industry        String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  bio             String?
+  experience      Int?
+  skills          String[]
+  targetRole      String?
+  experienceLevel String?
+  assessments     Assessment[]
+  coverletter     CoverLetter?
+  resumes         Resume[]
+  industryInsight industryInsight? @relation(fields: [industry], references: [industry])
+}
+
+model Assessment {
+  id            String   @id @default(cuid())
+  UserID        String
+  quizScore     Float
+  questions     Json[]
+  category      String
+  imprvementTip String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [UserID], references: [id])
+
+  @@index([UserID])
+}
+
+model Resume {
+  id              String  @id @default(cuid())
+  userId          String  @unique
+  title           String
+  isDefault       Boolean @default(false)
+  targetRole      String?
+  templateId      String  @default("modern")
+  profileImageUrl String?
+
+  atsScore Float?
+  feedback String?
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  experiences    Experience[]
+  educations     Education[]
+  projects       Project[]
+  certifications Certification[]
+  versions       ResumeVersion[]
+
+  summary         String?
+  coreSkills      String[]
+  technicalSkills String[]
+  hobbies         String[]
+  personalDetails Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ResumeVersion {
+  id        String   @id @default(cuid())
+  resumeId  String
+  name      String
+  content   Json
+  resume    Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Experience {
+  id               String   @id @default(cuid())
+  resumeId         String
+  role             String
+  company          String
+  duration         String
+  description      String?
+  responsibilities String[]
+  order            Int      @default(0)
+  resume           Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+}
+
+model Education {
+  id          String  @id @default(cuid())
+  resumeId    String
+  degree      String
+  institution String
+  score       String?
+  passingYear String?
+  order       Int     @default(0)
+  resume      Resume  @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  resumeId    String
+  name        String
+  techStack   String[]
+  description String
+  features    String[]
+  role        String?
+  order       Int      @default(0)
+  resume      Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+}
+
+model Certification {
+  id       String  @id @default(cuid())
+  resumeId String
+  name     String
+  issuer   String
+  year     String?
+  order    Int     @default(0)
+  resume   Resume  @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+}
+
+model CoverLetter {
+  id             String   @id @default(cuid())
+  UserID         String   @unique
+  content        String
+  jobDescription String?
+  companyName    String
+  jobTitle       String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [UserID], references: [id])
+
+  @@index([UserID])
+}
+
+model industryInsight {
+  id                String        @id @default(cuid())
+  industry          String        @unique
+  salaryRanges      Json[]
+  growthRate        Float?
+  demandLevel       DemandLevel
+  topSkills         String[]
+  MarketOutlook     MarketOutlook
+  KeyTrends         String[]
+  recommendedSkills String[]
+  lastUpdated       DateTime      @default(now())
+  nextUpdate        DateTime
+  users             User[]
+
+  @@index([industry])
+}
+
+enum DemandLevel {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum MarketOutlook {
+  POSITIVE
+  STABLE
+  NEGATIVE
+}
